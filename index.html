@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Voice Study Assistant</title>
+
+<style>
+
+body{
+margin:0;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+font-family:Arial;
+background:linear-gradient(135deg,#667eea,#764ba2);
+color:white;
+}
+
+.container{
+background:rgba(0,0,0,0.4);
+padding:40px;
+border-radius:20px;
+width:450px;
+text-align:center;
+}
+
+button{
+background:#ff7b00;
+border:none;
+padding:15px 30px;
+font-size:18px;
+border-radius:30px;
+color:white;
+cursor:pointer;
+}
+
+.output{
+margin-top:20px;
+background:rgba(255,255,255,0.1);
+padding:20px;
+border-radius:10px;
+min-height:120px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🎓 Voice Study Assistant</h2>
+
+<button onclick="startListening()">🎤 Ask Question</button>
+
+<div class="output">
+<p id="question"></p>
+<p id="answer"></p>
+</div>
+
+</div>
+
+<script>
+
+function startListening(){
+
+const recognition = new webkitSpeechRecognition()
+
+recognition.lang="en-US"
+
+recognition.onresult=function(event){
+
+let speech = event.results[0][0].transcript
+
+document.getElementById("question").innerHTML =
+"Question: " + speech
+
+getAnswer(speech)
+
+}
+
+recognition.start()
+
+}
+
+async function getAnswer(question){
+
+try{
+
+let search = await fetch(
+"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="+question+"&format=json&origin=*"
+)
+
+let searchData = await search.json()
+
+let title = searchData.query.search[0].title
+
+let page = await fetch(
+"https://en.wikipedia.org/api/rest_v1/page/summary/"+title
+)
+
+let pageData = await page.json()
+
+let answer = pageData.extract
+
+typeEffect(answer)
+
+}
+
+catch(error){
+
+document.getElementById("answer").innerHTML =
+"Sorry, answer not found."
+
+}
+
+}
+
+function typeEffect(text){
+
+let i=0
+let speed=20
+
+document.getElementById("answer").innerHTML=""
+
+function typing(){
+
+if(i<text.length){
+
+document.getElementById("answer").innerHTML += text.charAt(i)
+
+i++
+
+setTimeout(typing,speed)
+
+}
+
+}
+
+typing()
+
+// speech output
+
+let speech = new SpeechSynthesisUtterance(text)
+
+let voices = speechSynthesis.getVoices()
+
+let femaleVoice = voices.find(v =>
+v.name.includes("Female") ||
+v.name.includes("Samantha") ||
+v.name.includes("Zira")
+)
+
+if(femaleVoice){
+speech.voice = femaleVoice
+}
+
+speech.rate = 0.9
+speech.pitch = 0.1
+
+speechSynthesis.speak(speech)
+
+}
+
+</script>
+
+</body>
+</html>
